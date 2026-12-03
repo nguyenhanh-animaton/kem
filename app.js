@@ -1211,6 +1211,7 @@ function jobForm(j, date) {
       { k: 'startDate', label: 'Ngày nhận file', type: 'date', half: true },
       { k: 'deadline', label: 'Deadline', type: 'date', half: true },
       { k: 'stage', label: 'Đang ở công đoạn', type: 'select', half: true, options: STAGES.map(s => [s.k, `${s.i} ${s.t}`]) },
+      { k: 'doneDate', label: 'Ngày hoàn thành (trống = hôm nay)', type: 'date', half: true },
       { k: 'amount', label: 'Tổng tiền job (₫)', type: 'money', half: true },
       { k: 'deposit', label: 'Tiền cọc (₫) · để 0 nếu không cọc', type: 'money', half: true },
       { k: 'depositDate', label: 'Ngày nhận cọc (trống = chưa nhận)', type: 'date', half: true },
@@ -1223,7 +1224,7 @@ function jobForm(j, date) {
       const st = STAGES[stageIdx(v.stage)];
       v.status = statusOfStage(st.k);
       v.progress = st.p;
-      if (v.status === 'done') v.doneDate = (j && j.doneDate) || todayStr(); else v.doneDate = '';
+      if (v.status === 'done') v.doneDate = v.doneDate || todayStr(); else v.doneDate = '';
       if (v.paid && !v.paidDate) v.paidDate = todayStr();
       if (!v.paid) v.paidDate = '';
       if (num(v.deposit) > num(v.amount) && num(v.amount) > 0) { toast('Tiền cọc lớn hơn tổng tiền job rồi 🤔', 'err'); return false; }
