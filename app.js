@@ -367,14 +367,15 @@ function deadlineInfo(j) {
 
 function jobTable(list, opts = {}) {
   if (!list.length) return empty('🌱', opts.emptyText || 'Chưa có job nào ở đây.');
-  return `<table class="tbl"><thead><tr><th>Tên job</th><th>Thành tiền</th><th>Ngày nhận file</th><th>Deadline</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+  return `<table class="tbl"><thead><tr><th>Tên job</th><th>Thành tiền</th><th>Ngày nhận file</th><th title="Dấu tích tự đánh để phân biệt">✓</th><th>Deadline</th><th>Trạng thái</th><th></th></tr></thead><tbody>
   ${list.map(j => {
     const st = STATUS[j.status] || STATUS.todo, c = colorOf(j.type);
     const passed = j.startDate ? -daysLeft(j.startDate) : null;
-    return `<tr>
+    return `<tr class="${j.tick ? 'ticked' : ''}">
       <td><div class="job-name"><span class="ava ${c}">${esc((j.type || j.name || '?').trim()[0] || '?').toUpperCase()}</span><div><b>${esc(j.name)}</b><small>${esc(j.client || '—')}</small></div></div></td>
       <td style="white-space:nowrap"><span class="money">${money(j.amount)}</span><small>${j.paid ? '✅ Đã trả đủ' : depositGot(j) ? `🟢 Đã cọc ${short(depositGot(j))}` : '⏳ Chưa nhận'}</small></td>
       <td style="white-space:nowrap">${j.startDate ? `${fmtDate(j.startDate)}${j.status !== 'done' && passed >= 0 ? `<small>${passed === 0 ? 'hôm nay' : `${passed} ngày trước`}</small>` : ''}` : '<small>—</small>'}</td>
+      <td><button class="tick-box ${j.tick ? 'on' : ''}" title="${j.tick ? 'Bỏ dấu tích' : 'Đánh dấu tích'}" data-act="tickJob" data-id="${j.id}">${j.tick ? '✓' : ''}</button></td>
       <td style="white-space:nowrap">${fmtDate(j.deadline)}${deadlineInfo(j)}</td>
       <td><span class="pill ${st.c}">${STAGES[stageIdx(jobStage(j))].i} ${STAGES[stageIdx(jobStage(j))].s}</span>${num(j.revisions) ? ` <span class="pill ${num(j.revisions) >= 3 ? 'red' : 'purple'}">🔁${num(j.revisions)}</span>` : ''}${j.status !== 'done' ? `<div class="bar thin"><i style="width:${STAGES[stageIdx(jobStage(j))].p}%"></i></div>` : ''}</td>
       <td class="acts">
@@ -1480,6 +1481,7 @@ const ACTIONS = {
   dupJob: d => dupJobForm(byId(db.jobs, d.id)),
   delJob: d => confirmDel('job này', () => { db.jobs = db.jobs.filter(j => j.id !== d.id); }),
   doneJob: d => finishJob(byId(db.jobs, d.id)),
+  tickJob: d => { const j = byId(db.jobs, d.id); j.tick = !j.tick; commit(); },
   payJob: d => { const j = byId(db.jobs, d.id); j.paid = true; j.paidDate = todayStr(); boom(undefined, undefined, 22, ['💰', '🪙', '✦', '₫']); commit(`💰 Ting ting! Nhận ${money(jobRemain(j))}`); },
   nextStage: d => {
     const j = byId(db.jobs, d.id), si = stageIdx(jobStage(j));
