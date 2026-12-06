@@ -367,11 +367,12 @@ function deadlineInfo(j) {
 
 function jobTable(list, opts = {}) {
   if (!list.length) return empty('🌱', opts.emptyText || 'Chưa có job nào ở đây.');
-  return `<table class="tbl"><thead><tr><th>Tên job</th><th>Thành tiền</th><th>Ngày nhận file</th><th title="Dấu tích tự đánh để phân biệt">✓</th><th>Deadline</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-  ${list.map(j => {
+  return `<table class="tbl"><thead><tr><th class="stt">STT</th><th>Tên job</th><th>Thành tiền</th><th>Ngày nhận file</th><th title="Dấu tích tự đánh để phân biệt">✓</th><th>Deadline</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+  ${list.map((j, idx) => {
     const st = STATUS[j.status] || STATUS.todo, c = colorOf(j.type);
     const passed = j.startDate ? -daysLeft(j.startDate) : null;
     return `<tr class="${j.tick ? 'ticked' : ''}">
+      <td class="stt">${idx + 1}</td>
       <td><div class="job-name"><span class="ava ${c}">${esc((j.type || j.name || '?').trim()[0] || '?').toUpperCase()}</span><div><b>${esc(j.name)}</b><small>${esc(j.client || '—')}</small></div></div></td>
       <td style="white-space:nowrap"><span class="money">${money(j.amount)}</span><small>${j.paid ? '✅ Đã trả đủ' : depositGot(j) ? `🟢 Đã cọc ${short(depositGot(j))}` : '⏳ Chưa nhận'}</small></td>
       <td style="white-space:nowrap">${j.startDate ? `${fmtDate(j.startDate)}${j.status !== 'done' && passed >= 0 ? `<small>${passed === 0 ? 'hôm nay' : `${passed} ngày trước`}</small>` : ''}` : '<small>—</small>'}</td>
@@ -1171,6 +1172,9 @@ function nextJobNames(j, count) {
   db.jobs.forEach(x => { const m = String(x.name || '').match(same); if (m) max = Math.max(max, +m[1]); });
   return Array.from({ length: count }, (_, i) => p.pre + String(max + 1 + i).padStart(p.num.length, '0') + p.suf);
 }
+// Tên job không được trùng (không phân biệt hoa thường, bỏ khoảng trắng thừa)
+const jobKey = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+const jobNameTaken = (name, self) => db.jobs.some(x => x !== self && jobKey(x.name) === jobKey(name));
 function dupJobForm(j) {
   const first = nextJobNames(j, 1)[0];
   openForm({
@@ -1187,6 +1191,7 @@ function dupJobForm(j) {
     onSave(v) {
       const name = String(v.name || '').trim();
       if (!name) { toast('Nhập tên job nhé', 'err'); return false; }
+      if (jobNameTaken(name)) { toast(`Đã có job tên "${name}" rồi, đổi tên khác nhé`, 'err'); return false; }
       const st = STAGES[stageIdx(v.stage)], done = st.k === 'final';
       db.jobs.splice(db.jobs.indexOf(j) + 1, 0, {
         id: uid(), name, client: v.client || '', type: j.type || '', note: '',
@@ -1222,6 +1227,8 @@ function jobForm(j, date) {
       { k: 'note', label: 'Ghi chú (link brief, yêu cầu của khách...)', type: 'textarea' },
     ],
     onSave(v) {
+      v.name = String(v.name || '').trim();
+      if (jobNameTaken(v.name, j)) { toast(`Đã có job tên "${v.name}" rồi, đổi tên khác nhé`, 'err'); return false; }
       const st = STAGES[stageIdx(v.stage)];
       v.status = statusOfStage(st.k);
       v.progress = st.p;
