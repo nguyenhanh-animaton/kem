@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24T07:35:53.079Z",
+  "updatedAt": "2026-12-24T11:58:52.924Z",
   "date": "2026-12-24",
   "unit": "VND/chỉ",
   "note": "Giá vàng 24K, lấy tự động từ trang chính thức của từng hãng. buy = giá tiệm mua vào, sell = giá tiệm bán ra.",
@@ -16,13 +16,14 @@
       "buy": 13040000,
       "sell": 13440000,
       "sourceTime": "2026-12-24 13:44",
-      "ok": true
+      "ok": false,
+      "error": "fetch failed (UND_ERR_CONNECT_TIMEOUT)"
     },
     "Phú Quý": {
       "product": "Nhẫn tròn Phú Quý 999.9",
       "buy": 13100000,
       "sell": 13450000,
-      "sourceTime": "2026-12-24 14:37",
+      "sourceTime": "2026-12-24 18:25",
       "ok": true
     },
     "Huy Thanh": {
