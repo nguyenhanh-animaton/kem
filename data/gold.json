@@ -1,42 +1,42 @@
 {
-  "updatedAt": "2026-12-29T13:10:29.589Z",
-  "date": "2026-12-29",
+  "updatedAt": "2026-12-30T08:07:41.621Z",
+  "date": "2026-12-30",
   "unit": "VND/chỉ",
   "note": "Giá vàng 24K, lấy tự động từ trang chính thức của từng hãng. buy = giá tiệm mua vào, sell = giá tiệm bán ra.",
   "brands": {
     "Bảo Tín Minh Châu": {
       "product": "Nhẫn tròn trơn 999.9 (Rồng Thăng Long)",
-      "buy": 13020000,
-      "sell": 13420000,
+      "buy": 12950000,
+      "sell": 13350000,
       "sourceTime": "",
       "ok": true
     },
     "Bảo Tín Mạnh Hải": {
       "product": "Kim Gia Bảo 24K",
-      "buy": 13020000,
-      "sell": 13420000,
-      "sourceTime": "2026-12-29 11:01",
+      "buy": 12950000,
+      "sell": 13350000,
+      "sourceTime": "2026-12-30 09:07",
       "ok": true
     },
     "Phú Quý": {
       "product": "Nhẫn tròn Phú Quý 999.9",
-      "buy": 13020000,
-      "sell": 13370000,
-      "sourceTime": "2026-12-29 18:25",
+      "buy": 12920000,
+      "sell": 13280000,
+      "sourceTime": "2026-12-30 15:00",
       "ok": true
     },
     "Huy Thanh": {
       "product": "Vàng Huy Thanh 24K",
-      "buy": 13000000,
-      "sell": 13350000,
-      "sourceTime": "2026-12-29 09:04",
+      "buy": 12900000,
+      "sell": 13300000,
+      "sourceTime": "2026-12-30 13:32",
       "ok": true
     },
     "Kim Ngân Phúc": {
       "product": "Nhẫn ép vỉ Kim Ngân Phúc 9999",
-      "buy": 11680000,
-      "sell": 12000000,
-      "sourceTime": "2026-12-29 09:00",
+      "buy": 11630000,
+      "sell": 11950000,
+      "sourceTime": "2026-12-30 09:00",
       "ok": true
     }
   }
