@@ -1,8 +1,11 @@
 /* Service worker của Kem: cho phép cài thành app và mở được khi mất mạng.
    Chiến lược "mạng trước": có mạng thì luôn lấy bản mới nhất (để cập nhật tự động),
    mất mạng thì dùng bản đã lưu. */
-const CACHE = 'kem-v4';
-const SHELL = ['./', 'index.html', 'app.js', 'style.css', 'y2k.css', 'night.css',
+const CACHE = 'kem-v5';
+// Bài học riêng do người dùng tự chọn từ máy (xem goc.js): không xóa khi cập nhật Kem
+const HOC = 'kem-hoc';
+const HOC_PATH = new URL('hoc/', self.registration.scope).pathname;
+const SHELL = ['./', 'index.html', 'goc.js', 'app.js', 'style.css', 'y2k.css', 'night.css', 'goc.css',
   'manifest.webmanifest', 'assets/logo.png', 'assets/icon-192.png', 'assets/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -11,14 +14,19 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== HOC).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   // File của Kem: luôn hỏi lại máy chủ (bỏ qua bộ nhớ tạm 10 phút của GitHub) để thấy bản sửa ngay
-  const same = new URL(e.request.url).origin === self.location.origin;
+  const url = new URL(e.request.url), same = url.origin === self.location.origin;
+  if (same && url.pathname.startsWith(HOC_PATH)) { // Góc học: chỉ đọc từ máy, không hỏi mạng
+    e.respondWith(url.pathname === HOC_PATH + '__ping' ? new Response('kem-hoc')
+      : caches.open(HOC).then(c => c.match(url.origin + url.pathname)).then(hit => hit || new Response('Không có file này', { status: 404 })));
+    return;
+  }
   e.respondWith(
     (same ? fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(e.request))
       .then(res => {

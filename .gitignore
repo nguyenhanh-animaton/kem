@@ -2,6 +2,9 @@
 *.json
 # ...trừ file giá vàng công khai do GitHub Actions tạo
 !data/gold.json
+# Bài học có bản quyền: chỉ nằm trên máy, không bao giờ đẩy lên
+hoc/
+Goc hoc cua minh/
 node_modules/
 kem-backup-*
 pixel-desk-backup-*

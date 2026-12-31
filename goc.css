@@ -1,0 +1,15 @@
+/* Góc học: khung bài chiếm hết phần bên phải thanh menu */
+body.goc-on .hero{display:none}
+body.goc-on .main{height:100vh;padding:14px 16px;display:flex;flex-direction:column}
+body.goc-on #view{flex:1;min-height:0;display:flex;flex-direction:column}
+.goc-h{margin:0 0 12px}
+.goc-wrap{position:relative;flex:1;min-height:0;border:2.5px solid var(--ink);border-radius:18px;overflow:hidden;background:#0c0509;box-shadow:var(--shadow)}
+.goc-wrap:fullscreen{border:0;border-radius:0}
+.goc-wrap iframe{display:block;width:100%;height:100%;border:0}
+.goc-wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px;color:#f3ecff;font-weight:700}
+.goc-empty{max-width:640px}
+.goc-empty h3{margin:0 0 10px;font-size:20px}
+.goc-empty p{margin:0 0 14px;font-weight:600;line-height:1.55}
+.goc-ico{font-size:40px;margin-bottom:6px}
+.goc-err{color:#d63c5c}
+:root[data-theme=night] .goc-err{color:#ff9db4}

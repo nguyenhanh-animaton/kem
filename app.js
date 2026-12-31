@@ -706,6 +706,7 @@ function viewStudy() {
   const list = [...db.courses].sort((a, b) => a.done - b.done);
   return `<div class="page-h"><h2>📚 Học tập & Phát triển</h2><span class="sp"></span>${db.courses.length ? '<button class="btn danger" data-act="clearStudy">🧹 Xóa hết học tập</button>' : ''}<button class="btn primary" data-act="addCourse">＋ Thêm mục học</button></div>
   <div class="grid">
+    ${gocCard()}
     <div class="span-3"><div class="stat blue" style="box-shadow:var(--shadow)"><span class="si">⏱</span><div><small>Giờ học tháng này</small><b>${+s.hours.toFixed(1)} giờ</b></div></div></div>
     <div class="span-3"><div class="stat purple" style="box-shadow:var(--shadow)"><span class="si">🔥</span><div><small>Chuỗi ngày học</small><b>${studyStreak()} ngày</b></div></div></div>
     <div class="span-3"><div class="stat pink" style="box-shadow:var(--shadow)"><span class="si">📖</span><div><small>Đang học</small><b>${db.courses.filter(c => !c.done).length} mục</b></div></div></div>
@@ -951,6 +952,7 @@ const VIEWS = {
   calendar: { t: 'Lịch & Deadline', i: '📅', r: viewCalendar },
   finance:  { t: 'Tài chính',       i: '💰', r: viewFinance },
   study:    { t: 'Học tập',         i: '📚', r: viewStudy },
+  goc:      { t: 'Góc học',         i: '🎀', r: viewGoc },
   workout:  { t: 'Tập luyện',       i: '🏃', r: viewWorkout },
   savings:  { t: 'Tiết kiệm',       i: '🐷', r: viewSavings },
   notes:    { t: 'Ghi chú',         i: '📝', r: viewNotes },
@@ -966,7 +968,10 @@ function render() {
   const badges = { jobs: lateJobs, notes: dueNotes, workout: workStats().todoToday };
   $('#nav').innerHTML = Object.entries(VIEWS).map(([key, v]) =>
     `<a class="nav-i ${key === k ? 'on' : ''}" href="#${key}"><span class="ni">${v.i}</span><span>${v.t}</span>${badges[key] ? `<span class="badge">${badges[key]}</span>` : ''}</a>`).join('');
-  $('#view').innerHTML = VIEWS[k].r();
+  document.body.classList.toggle('goc-on', k === 'goc');
+  // Đang học thì giữ nguyên khung bài, đừng vẽ lại kẻo mất chỗ đang đọc
+  if (!(k === 'goc' && goc.has && !goc.busy && $('#gocFrame'))) $('#view').innerHTML = VIEWS[k].r();
+  if (k === 'goc') gocMount();
   if (k !== lastRoute) { lastRoute = k; animateEnter(); }
   renderHero(lateJobs, dueNotes);
   const last = db.settings.lastBackup;
@@ -1585,7 +1590,7 @@ const ACTIONS = {
   toggleSparkle: () => { db.settings.sparkle = db.settings.sparkle === false; commit(db.settings.sparkle ? '✦ Đã bật lấp lánh' : 'Đã tắt lấp lánh'); },
   exportData: () => {
     db.settings.lastBackup = todayStr(); save();
-    const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ ...db, goc: gocRead(GOC_DATA) || undefined }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `kem-backup-${todayStr()}.json`;
     document.body.appendChild(a); a.click(); a.remove();
@@ -1619,6 +1624,7 @@ const ACTIONS = {
   loadDemo: async () => { if (await askConfirm('Thay dữ liệu hiện tại bằng dữ liệu mẫu?', { ok: 'Nạp mẫu', icon: '🧸', danger: false })) { db = seed(); commit('🧸 Đã nạp dữ liệu mẫu'); } },
   resetAll: async () => { if (await askConfirm('Xóa TOÀN BỘ dữ liệu? Không thể hoàn tác nếu chưa sao lưu.', { ok: 'Xóa toàn bộ' })) { const name = db.settings.name; db = EMPTY(); db.settings.name = name; commit('Đã xóa toàn bộ dữ liệu'); } },
 };
+Object.assign(ACTIONS, GOC_ACTIONS);
 
 document.addEventListener('click', e => {
   lastPt = { x: e.clientX, y: e.clientY };
@@ -1639,6 +1645,8 @@ $('#importFile').addEventListener('change', e => {
     catch (err) { toast('File không hợp lệ', 'err'); e.target.value = ''; return; }
     e.target.value = '';
     if (!(await askConfirm('Khôi phục sẽ thay thế dữ liệu hiện tại. Tiếp tục?', { ok: 'Khôi phục', icon: '📦', danger: false }))) return;
+    if (d.goc && typeof d.goc === 'object') localStorage.setItem(GOC_DATA, JSON.stringify(d.goc)); // tiến độ Góc học
+    delete d.goc;
     db = migrate(d); commit('✅ Đã khôi phục dữ liệu');
   };
   r.readAsText(f);
@@ -1787,6 +1795,7 @@ if (QS.get('from') === 'bot') {
   }, 350);
 }
 render();
+gocCheck();
 loadGoldFeed();
 setInterval(() => applyTheme(true), 60000);
 setInterval(loadGoldFeed, 3 * 60 * 60 * 1000); // app mở lâu thì 3 tiếng đọc lại giá một lần
