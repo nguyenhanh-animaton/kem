@@ -465,3 +465,13 @@ small{color:var(--muted)}
 :root[data-theme=night] .paper .pill{color:#2b1d4e}
 :root[data-theme=night] .paper .pill.red{color:#fff}
 :root[data-theme=night] .paper-add,:root[data-theme=night] .board-none{color:#f3ecff}
+/* Nhóm mục tiêu: mỗi nhóm một bảng riêng */
+.board{margin-bottom:20px;padding:0 0 30px;overflow:hidden}
+.board .papers{padding:30px 24px 0}
+.board-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 20px;border-bottom:2.5px solid var(--ink);color:#2b1d4e;background:var(--bh)}
+.board-h h3{font-family:var(--display);font-size:20px;font-weight:800;margin:0}
+.board-h small{font-weight:700;color:inherit}
+.board-h .pill{background:#fff;color:#2b1d4e}
+.b-daily{--bh:#3df5ae}.b-study{--bh:#56d3ff}.b-work{--bh:#ffe81f}.b-life{--bh:#ff8ed2}
+.paper-add.slim{min-height:96px}
+:root[data-theme=night] .board-h small{color:#2b1d4e}
