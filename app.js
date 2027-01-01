@@ -1102,6 +1102,32 @@ const VIEWS = {
   stats:    { t: 'Thống kê',        i: '📊', r: viewStats },
   settings: { t: 'Cài đặt',         i: '⚙️', r: viewSettings },
 };
+/* ---------- Ba phần của Kem: chọn ở màn bắt đầu, menu chỉ hiện trang của phần đó ---------- */
+const AREAS = [
+  { k: 'tieng', i: '💬', t: 'Học tiếng', s: 'Tiếng', pages: ['tieng'] },
+  { k: 'anim', i: '🎬', t: 'Học animation', s: 'Animation', pages: ['goc', 'study'] },
+  { k: 'manage', i: '🗂️', t: 'Quản lý', s: 'Quản lý', pages: ['home', 'jobs', 'calendar', 'finance', 'study', 'workout', 'savings', 'wishes', 'notes', 'stats', 'settings'] },
+];
+const AREA_KEY = 'kem-phan';
+let area = AREAS.find(a => a.k === localStorage.getItem(AREA_KEY)) || AREAS[2];
+/* Trang nằm ngoài phần đang mở (bấm link chéo) thì chuyển sang phần có trang đó */
+function syncArea(k) {
+  if (!area.pages.includes(k)) area = AREAS.find(a => a.pages.includes(k));
+  localStorage.setItem(AREA_KEY, area.k);
+}
+function areaInfo(k) {
+  if (k === 'tieng') {
+    const l = ((gocRead('tan:data') || {})['day-' + todayStr()] || {}).l || {}, n = sum(Object.values(l), x => x.c || 0);
+    return 'Trung, Anh, Nhật' + (n ? ` · hôm nay ${n} thẻ từ` : '');
+  }
+  if (k === 'anim') {
+    const meta = gocRead(GOC_META), done = (gocRead(GOC_DATA) || {}).done || {};
+    const ids = Array.isArray(meta) ? meta.flatMap(c => c.ids) : [];
+    return ids.length ? `Góc học · xong ${ids.filter(id => done[id]).length}/${ids.length} bài` : 'Góc học và nhật ký học';
+  }
+  const n = activeJobs().length;
+  return 'Công việc, tiền, lịch, mục tiêu' + (n ? ` · ${n} job` : '');
+}
 const route = () => { const k = location.hash.slice(1); return VIEWS[k] ? k : 'home'; };
 
 function render() {
@@ -1109,7 +1135,9 @@ function render() {
   const lateJobs = activeJobs().filter(j => j.deadline && daysLeft(j.deadline) <= 1).length;
   const dueNotes = db.notes.filter(n => !n.done && n.remindAt && n.remindAt.slice(0, 10) <= todayStr()).length;
   const badges = { jobs: lateJobs, notes: dueNotes, wishes: liveWishes().filter(w => !w.done && !isDaily(w) && w.date && w.date <= todayStr()).length, workout: workStats().todoToday };
-  $('#nav').innerHTML = Object.entries(VIEWS).map(([key, v]) =>
+  syncArea(k);
+  $('#areas').innerHTML = AREAS.map(a => `<button class="area a-${a.k} ${a === area ? 'on' : ''}" data-act="openArea" data-k="${a.k}" title="${a.t}" aria-pressed="${a === area}"><span aria-hidden="true">${a.i}</span>${a.s}</button>`).join('');
+  $('#nav').innerHTML = area.pages.map(p => [p, VIEWS[p]]).map(([key, v]) =>
     `<a class="nav-i ${key === k ? 'on' : ''}" href="#${key}"><span class="ni">${v.i}</span><span>${v.t}</span>${badges[key] ? `<span class="badge">${badges[key]}</span>` : ''}</a>`).join('');
   document.body.classList.toggle('goc-on', k === 'goc' || k === 'tieng');
   // Đang học thì giữ nguyên khung bài, đừng vẽ lại kẻo mất chỗ đang đọc
@@ -1898,8 +1926,17 @@ function renderSplash() {
   if (near) { const n = daysLeft(near.deadline); bits.push(n < 0 ? `⚠ có job trễ hạn` : n === 0 ? '🔥 deadline hôm nay' : `deadline gần nhất còn ${n} ngày`); }
   if (h >= 23 || h < 5) bits.push('khuya rồi đó 😾');
   $('#spInfo').textContent = bits.join('  ·  ');
+  const main = $('#spAreas');
+  main.innerHTML = AREAS.map(a => `<button class="sp-area a-${a.k}" data-act="start" data-k="${a.k}"><span class="sa-i" aria-hidden="true">${a.i}</span><span class="sa-t"><b>${a.t}</b><small>${esc(areaInfo(a.k))}</small></span><span class="sa-go">▶ Bắt đầu</span></button>`).join('');
+  $('#spHint').textContent = `nhấn Enter ↵ để mở ${area.t}`;
   $('#spInstall').style.display = isStandalone() ? 'none' : '';
 }
+ACTIONS.openArea = d => {
+  const a = AREAS.find(x => x.k === d.k) || area;
+  if (a === area && a.pages.includes(route())) return;
+  area = a;
+  if (route() !== a.pages[0]) location.hash = a.pages[0]; else render();
+};
 ACTIONS.start = (d, el) => {
   const sp = $('#splash');
   if (!splashShown() || sp.classList.contains('leave')) return;
@@ -1910,7 +1947,10 @@ ACTIONS.start = (d, el) => {
     sp.classList.remove('leave');
     sp.classList.add('gone');
     document.body.classList.remove('splash-on');
-    lastRoute = null; render();
+    lastRoute = null;
+    const a = AREAS.find(x => x.k === (d || {}).k) || area, same = route() === a.pages[0];
+    area = a;
+    if (same) render(); else location.hash = a.pages[0];
   }, 650);
 };
 ACTIONS.toSplash = () => {
@@ -1919,7 +1959,7 @@ ACTIONS.toSplash = () => {
   document.body.classList.add('splash-on');
 };
 const splashShown = () => !$('#splash').classList.contains('gone');
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && splashShown() && $('#modal').classList.contains('hidden')) ACTIONS.start(); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && splashShown() && !e.target.closest('button') && $('#modal').classList.contains('hidden')) ACTIONS.start(); });
 
 /* ---------- Cài thành app (PWA) ---------- */
 let installEvt = null;
