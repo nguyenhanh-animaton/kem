@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-31T12:45:57.878Z",
-  "date": "2026-12-31",
+  "updatedAt": "2027-01-01T08:37:51.235Z",
+  "date": "2027-01-01",
   "unit": "VND/chỉ",
   "note": "Giá vàng 24K, lấy tự động từ trang chính thức của từng hãng. buy = giá tiệm mua vào, sell = giá tiệm bán ra.",
   "brands": {
@@ -20,23 +20,23 @@
     },
     "Phú Quý": {
       "product": "Nhẫn tròn Phú Quý 999.9",
-      "buy": 12910000,
-      "sell": 13260000,
-      "sourceTime": "2026-12-31 18:25",
+      "buy": 12950000,
+      "sell": 13310000,
+      "sourceTime": "2027-01-01 08:51",
       "ok": true
     },
     "Huy Thanh": {
       "product": "Vàng Huy Thanh 24K",
       "buy": 12920000,
       "sell": 13300000,
-      "sourceTime": "2026-12-31 10:57",
+      "sourceTime": "2027-01-01 09:11",
       "ok": true
     },
     "Kim Ngân Phúc": {
       "product": "Nhẫn ép vỉ Kim Ngân Phúc 9999",
-      "buy": 11610000,
-      "sell": 11930000,
-      "sourceTime": "2026-12-31 10:40",
+      "buy": 11630000,
+      "sell": 11950000,
+      "sourceTime": "2027-01-01 09:05",
       "ok": true
     }
   }
