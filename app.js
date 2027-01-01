@@ -713,6 +713,7 @@ function viewStudy() {
   const list = [...db.courses].sort((a, b) => a.done - b.done);
   return `<div class="page-h"><h2>📚 Học tập & Phát triển</h2><span class="sp"></span>${db.courses.length ? '<button class="btn danger" data-act="clearStudy">🧹 Xóa hết học tập</button>' : ''}<button class="btn primary" data-act="addCourse">＋ Thêm mục học</button></div>
   <div class="grid">
+    ${tiengCard()}
     ${gocCard()}
     <div class="span-3"><div class="stat blue" style="box-shadow:var(--shadow)"><span class="si">⏱</span><div><small>Giờ học tháng này</small><b>${+s.hours.toFixed(1)} giờ</b></div></div></div>
     <div class="span-3"><div class="stat purple" style="box-shadow:var(--shadow)"><span class="si">🔥</span><div><small>Chuỗi ngày học</small><b>${studyStreak()} ngày</b></div></div></div>
@@ -1092,6 +1093,7 @@ const VIEWS = {
   calendar: { t: 'Lịch & Deadline', i: '📅', r: viewCalendar },
   finance:  { t: 'Tài chính',       i: '💰', r: viewFinance },
   study:    { t: 'Học tập',         i: '📚', r: viewStudy },
+  tieng:    { t: 'Học tiếng',       i: '🗣️', r: viewTieng },
   goc:      { t: 'Góc học',         i: '🎀', r: viewGoc },
   workout:  { t: 'Tập luyện',       i: '🏃', r: viewWorkout },
   savings:  { t: 'Tiết kiệm',       i: '🐷', r: viewSavings },
@@ -1109,10 +1111,11 @@ function render() {
   const badges = { jobs: lateJobs, notes: dueNotes, wishes: liveWishes().filter(w => !w.done && !isDaily(w) && w.date && w.date <= todayStr()).length, workout: workStats().todoToday };
   $('#nav').innerHTML = Object.entries(VIEWS).map(([key, v]) =>
     `<a class="nav-i ${key === k ? 'on' : ''}" href="#${key}"><span class="ni">${v.i}</span><span>${v.t}</span>${badges[key] ? `<span class="badge">${badges[key]}</span>` : ''}</a>`).join('');
-  document.body.classList.toggle('goc-on', k === 'goc');
+  document.body.classList.toggle('goc-on', k === 'goc' || k === 'tieng');
   // Đang học thì giữ nguyên khung bài, đừng vẽ lại kẻo mất chỗ đang đọc
-  if (!(k === 'goc' && goc.has && !goc.busy && $('#gocFrame'))) $('#view').innerHTML = VIEWS[k].r();
+  if (!(k === 'goc' && goc.has && !goc.busy && $('#gocFrame')) && !(k === 'tieng' && $('#tiengFrame'))) $('#view').innerHTML = VIEWS[k].r();
   if (k === 'goc') gocMount();
+  if (k === 'tieng') tiengMount();
   if (k !== lastRoute) { lastRoute = k; animateEnter(); }
   renderHero(lateJobs, dueNotes);
   const last = db.settings.lastBackup;
@@ -1756,7 +1759,7 @@ const ACTIONS = {
   toggleSparkle: () => { db.settings.sparkle = db.settings.sparkle === false; commit(db.settings.sparkle ? '✦ Đã bật lấp lánh' : 'Đã tắt lấp lánh'); },
   exportData: () => {
     db.settings.lastBackup = todayStr(); save();
-    const blob = new Blob([JSON.stringify({ ...db, goc: gocRead(GOC_DATA) || undefined }, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ ...db, goc: gocRead(GOC_DATA) || undefined, tieng: tiengBackup() }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `kem-backup-${todayStr()}.json`;
     document.body.appendChild(a); a.click(); a.remove();
@@ -1813,7 +1816,8 @@ $('#importFile').addEventListener('change', e => {
     e.target.value = '';
     if (!(await askConfirm('Khôi phục sẽ thay thế dữ liệu hiện tại. Tiếp tục?', { ok: 'Khôi phục', icon: '📦', danger: false }))) return;
     if (d.goc && typeof d.goc === 'object') localStorage.setItem(GOC_DATA, JSON.stringify(d.goc)); // tiến độ Góc học
-    delete d.goc;
+    if (d.tieng && typeof d.tieng === 'object') tiengRestore(d.tieng); // tiến độ Học tiếng
+    delete d.goc; delete d.tieng;
     db = migrate(d); commit('✅ Đã khôi phục dữ liệu');
   };
   r.readAsText(f);
