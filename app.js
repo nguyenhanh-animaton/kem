@@ -878,15 +878,32 @@ function viewWorkout() {
 /* ---------- Những điều muốn hoàn thành ---------- */
 const wishAt = w => w.date ? `${w.date}T${w.time || '23:59'}` : '';
 const sortWishes = list => [...list].sort((a, b) => (a.done - b.done) || (a.done ? (b.doneAt || '').localeCompare(a.doneAt || '') : (wishAt(a) || '9999').localeCompare(wishAt(b) || '9999')));
-function wishItem(w) {
+const PAPERS = [['yellow', 'Vàng'], ['pink', 'Hồng'], ['mint', 'Xanh bạc hà'], ['blue', 'Xanh trời'], ['purple', 'Tím']];
+function wishTag(w) {
   const dl = daysLeft(w.date), late = !w.done && w.date && new Date(wishAt(w)) < new Date();
-  const tag = w.done ? `<span class="pill green">Xong ${fmtDate(w.doneAt)}</span>`
+  return w.done ? `<span class="pill green">Xong ${fmtDate(w.doneAt)}</span>`
     : !w.date ? '' : late ? '<span class="pill red">Đã quá hạn</span>'
     : `<span class="pill ${dl <= 3 ? 'yellow' : 'blue'}">${dl === 0 ? 'Hôm nay' : dl === 1 ? 'Ngày mai' : `Còn ${dl} ngày`}</span>`;
+}
+const STICKERS = ['🎀', '⭐', '🐱', '🌈', '🍓', '🦋', '🍒', '👾', '🌸', '🍭', '💎', '🎧'], MINI = ['💖', '✨', '🫧', '💫', '⚡'];
+/* Tờ giấy nhớ: mỗi tờ giữ số thứ tự riêng (look) nên màu, sticker, độ nghiêng không đổi khi vẽ lại */
+function wishPaper(w) {
+  const h = w.look ?? db.wishes.indexOf(w);
+  const color = PAPERS.some(p => p[0] === w.color) ? w.color : PAPERS[h % PAPERS.length][0];
+  return `<article class="paper p-${color} ${w.done ? 'done' : ''}" style="--tilt:${[-2, 1.4, -0.8, 2, -1.5, 0.8][h % 6]}deg">
+    <span class="stk" aria-hidden="true">${STICKERS[h % STICKERS.length]}</span><span class="stk mini" aria-hidden="true">${MINI[h % MINI.length]}</span>
+    <h3>${esc(w.name)}</h3>
+    ${w.note ? `<p>${esc(w.note)}</p>` : ''}
+    <div class="paper-when">${w.date ? `<span>${w.time ? w.time + ', ' : ''}${fmtDate(w.date)}</span>` : '<span>Chưa định ngày</span>'}${wishTag(w)}</div>
+    <div class="paper-foot"><button class="paper-tick" data-act="toggleWish" data-id="${w.id}" aria-pressed="${w.done}"><span class="cbx ${w.done ? 'on' : ''}">${w.done ? '✓' : ''}</span>${w.done ? 'Đã xong' : 'Hoàn thành'}</button>
+      <button class="ibtn" title="Sửa" data-act="editWish" data-id="${w.id}">✏️</button><button class="ibtn" title="Xóa" data-act="delWish" data-id="${w.id}">🗑️</button></div>
+  </article>`;
+}
+function wishItem(w) {
   return `<div class="note wish ${w.done ? 'done' : ''}">
     <button class="cbx ${w.done ? 'on' : ''}" data-act="toggleWish" data-id="${w.id}" title="${w.done ? 'Bỏ tích' : 'Đánh dấu hoàn thành'}">${w.done ? '✓' : ''}</button>
     <div class="nt">${esc(w.name)}${w.date ? `<small>📅 ${w.time ? w.time + ' · ' : ''}${fmtDate(w.date)}</small>` : ''}${w.note ? `<small class="wish-note">${esc(w.note)}</small>` : ''}</div>
-    ${tag}
+    ${wishTag(w)}
     <button class="ibtn" title="Sửa" data-act="editWish" data-id="${w.id}">✏️</button>
     <button class="ibtn" title="Xóa" data-act="delWish" data-id="${w.id}">🗑️</button>
   </div>`;
@@ -895,11 +912,11 @@ function viewWishes() {
   const t = ui.wishTab, all = db.wishes, done = all.filter(w => w.done).length;
   const list = sortWishes(all.filter(w => t === 'all' || w.done === (t === 'done')));
   const none = { todo: done ? 'Bạn đã hoàn thành hết rồi!' : 'Viết ra điều đầu tiên bạn muốn hoàn thành nhé.', done: 'Chưa có điều nào hoàn thành.', all: 'Chưa có điều nào ở đây.' }[t];
-  return `<div class="page-h"><h2>🎯 Mục tiêu muốn hoàn thành</h2><span class="sp"></span><button class="btn primary" data-act="addWish">＋ Thêm điều muốn làm</button></div>
-  <section class="card">
-    ${all.length ? `<div class="prow"><span>Đã hoàn thành</span>${bar(done / all.length * 100, 'green')}<span class="pv">${done}/${all.length}</span></div>` : ''}
+  return `<div class="page-h"><h2>🎯 Mục tiêu muốn hoàn thành</h2><span class="sp"></span><button class="btn primary" data-act="addWish">＋ Dán tờ mới</button></div>
+  <section class="board">
     ${jobTabs('wishTab', [['todo', 'Chưa xong', all.length - done], ['done', 'Đã hoàn thành', done], ['all', 'Tất cả', all.length]])}
-    ${list.length ? list.map(wishItem).join('') : empty('🎯', none)}
+    ${list.length ? '' : `<p class="board-none">${none}</p>`}
+    <div class="papers">${list.map(wishPaper).join('')}${t === 'done' ? '' : '<button class="paper-add" data-act="addWish"><b>＋</b>Dán tờ mới</button>'}</div>
   </section>`;
 }
 function homeWishes() {
@@ -916,12 +933,13 @@ function wishForm(w, date) {
       { k: 'date', label: 'Ngày (để trống nếu chưa định)', type: 'date', half: true },
       { k: 'time', label: 'Giờ (không bắt buộc)', type: 'time', half: true },
       { k: 'note', label: 'Ghi chú', type: 'textarea', ph: 'VD: Cần 5 clip, mỗi tuần làm 1 clip' },
+      { k: 'color', label: 'Màu giấy', type: 'select', options: [['', 'Kem tự chọn'], ...PAPERS] },
     ],
     onSave(v) {
       if (!v.name) { toast('Nhập điều bạn muốn hoàn thành nhé', 'err'); return false; }
       if (v.time && !v.date) { toast('Có giờ thì chọn thêm ngày nhé', 'err'); return false; }
       if (w) { if (v.date !== w.date || v.time !== w.time) w.notified = false; Object.assign(w, v); }
-      else db.wishes.push({ id: uid(), ...v, done: false, doneAt: '', notified: false });
+      else db.wishes.push({ id: uid(), look: Math.max(-1, ...db.wishes.map((x, i) => x.look ?? i)) + 1, ...v, done: false, doneAt: '', notified: false });
       if (v.time && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission();
     },
   });
