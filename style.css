@@ -418,3 +418,12 @@ small{color:var(--muted)}
 .confirm-msg{margin:0;padding:18px 22px 6px;font-weight:800;font-size:15.5px;line-height:1.5}
 @media (prefers-reduced-motion: no-preference){.confirm-box{animation:modalIn .35s cubic-bezier(.34,1.56,.64,1),nudge .5s .35s}}
 @keyframes nudge{20%{transform:rotate(-1.5deg)}40%{transform:rotate(1.5deg)}60%{transform:rotate(-1deg)}80%{transform:rotate(.5deg)}}
+
+/* Muốn hoàn thành */
+.wish-note{white-space:pre-wrap}
+.note.done .wish-note{text-decoration:none}
+.chip.wish{background:var(--yellow-s);color:#8a6200}
+.chip.wish.done{opacity:.6;text-decoration:line-through}
+.c-gold{background:#ffc21a}
+.stack .wish .ibtn{display:none} /* thẻ ở Trang chủ hẹp: sửa/xóa ở trang riêng */
+:root[data-theme=night] .chip.wish{color:#ffd84d}

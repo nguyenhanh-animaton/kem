@@ -51,13 +51,13 @@ const CAT_ICON = { 'Ăn uống': '🍜', 'Đi lại': '🛵', 'Nhà ở': '🏠'
 
 /* ---------- Dữ liệu ---------- */
 const KEY = 'pixeldesk-v1';
-const EMPTY = () => ({ settings: { name: 'Kem Sama', demo: false, lastBackup: '', lastDeadlineCheck: '', weeklyGoal: 150 }, jobs: [], tx: [], courses: [], goals: [], notes: [], gold: [], goldPrices: {}, wplan: [], wlogs: [] });
+const EMPTY = () => ({ settings: { name: 'Kem Sama', demo: false, lastBackup: '', lastDeadlineCheck: '', weeklyGoal: 150 }, jobs: [], tx: [], courses: [], goals: [], notes: [], gold: [], goldPrices: {}, wplan: [], wlogs: [], wishes: [] });
 
 function migrate(d) {
   const o = Object.assign(EMPTY(), d);
   o.settings = Object.assign(EMPTY().settings, d.settings || {});
   if (!o.settings.name || o.settings.name === 'bạn') o.settings.name = 'Kem Sama';
-  ['jobs', 'tx', 'courses', 'goals', 'notes', 'gold', 'wplan', 'wlogs'].forEach(k => { if (!Array.isArray(o[k])) o[k] = []; });
+  ['jobs', 'tx', 'courses', 'goals', 'notes', 'gold', 'wplan', 'wlogs', 'wishes'].forEach(k => { if (!Array.isArray(o[k])) o[k] = []; });
   if (!o.goldPrices || typeof o.goldPrices !== 'object') o.goldPrices = {};
   // Bỏ "giá hiện tại" cũ bị lấy nhầm bằng giá bạn mua (giá tiệm bán ra) lúc mới thêm vàng
   Object.entries(o.goldPrices).forEach(([key, p]) => {
@@ -135,7 +135,7 @@ function seed() {
 }
 
 let db = load();
-const ui = { month: curMonth(), calMonth: curMonth(), selDay: todayStr(), jobTab: 'active', homeJobTab: 'active', noteTab: 'all', statsRange: 'month' };
+const ui = { month: curMonth(), calMonth: curMonth(), selDay: todayStr(), jobTab: 'active', homeJobTab: 'active', noteTab: 'all', wishTab: 'todo', statsRange: 'month' };
 
 /* ---------- Vàng ---------- */
 const GOLD_KINDS = ['Vàng 24K (999.9)', 'Vàng miếng', 'Vàng 18K', 'Vàng 14K', 'Khác'];
@@ -337,6 +337,7 @@ function eventsByDate() {
   db.jobs.forEach(j => j.deadline && add(j.deadline, { kind: 'job', j }));
   db.notes.forEach(n => n.remindAt && add(n.remindAt.slice(0, 10), { kind: 'note', n }));
   db.wlogs.forEach(l => l.date && add(l.date, { kind: 'work', l }));
+  db.wishes.forEach(w => w.date && add(w.date, { kind: 'wish', w }));
   return map;
 }
 
@@ -403,9 +404,10 @@ function calGrid(m, big) {
       inner = es.slice(0, 3).map(e => e.kind === 'job'
         ? `<span class="chip job ${e.j.status === 'done' ? 'done' : (ds < t ? 'late' : '')}" title="${esc(e.j.name)}">💼 ${esc(e.j.name)}</span>`
         : e.kind === 'work' ? `<span class="chip work" title="${esc(e.l.activity)}">${actIco(e.l.activity)} ${esc(e.l.activity)} ${num(e.l.minutes)}'</span>`
+        : e.kind === 'wish' ? `<span class="chip wish ${e.w.done ? 'done' : ''}" title="${esc(e.w.name)}">🎯 ${esc(e.w.name)}</span>`
         : `<span class="chip note" title="${esc(e.n.text)}">⏰ ${esc(e.n.text)}</span>`).join('') + (es.length > 3 ? `<small>+${es.length - 3} nữa</small>` : '');
     } else if (es.length) {
-      inner = `<div class="dots">${es.slice(0, 3).map(e => `<i class="${e.kind === 'note' ? 'c-blue' : e.kind === 'work' ? 'c-purple' : e.j.status === 'done' ? 'c-green' : ds < t ? 'c-red' : 'c-pink'}"></i>`).join('')}</div>`;
+      inner = `<div class="dots">${es.slice(0, 3).map(e => `<i class="${e.kind === 'note' ? 'c-blue' : e.kind === 'work' ? 'c-purple' : e.kind === 'wish' ? 'c-gold' : e.j.status === 'done' ? 'c-green' : ds < t ? 'c-red' : 'c-pink'}"></i>`).join('')}</div>`;
     } else inner = '<div class="dots"></div>';
     h += `<div class="day ${ds === t ? 'today' : ''} ${big && ds === ui.selDay ? 'sel' : ''}" data-act="pickDay" data-d="${ds}"><span class="dn">${d}</span>${inner}</div>`;
   }
@@ -610,11 +612,11 @@ function viewHome() {
       <div class="card-h"><h2>${icon('🔔', 'yellow')} Ghi chú & Nhắc nhở</h2><span class="sp"></span><button class="link" data-act="addNote">＋ Thêm</button></div>
       ${notes.length ? notes.map(noteItem).join('') : empty('📝', 'Chưa có ghi chú nào.')}
     </section>
-    <div class="span-4 stack">${homeWorkout()}</div>
+    <div class="span-4 stack">${homeWishes()}${homeWorkout()}</div>
     <section class="card span-4">
       <div class="card-h"><h2>${icon('📅', 'pink')} Lịch</h2><span class="sp"></span>${mnav('calMonth', ui.calMonth)}</div>
       ${calGrid(ui.calMonth, false)}
-      <div class="legend"><span><i class="c-pink"></i>Deadline</span><span><i class="c-red"></i>Trễ hạn</span><span><i class="c-green"></i>Đã xong</span><span><i class="c-blue"></i>Nhắc nhở</span><span><i class="c-purple"></i>Tập luyện</span></div>
+      <div class="legend"><span><i class="c-pink"></i>Deadline</span><span><i class="c-red"></i>Trễ hạn</span><span><i class="c-green"></i>Đã xong</span><span><i class="c-blue"></i>Nhắc nhở</span><span><i class="c-purple"></i>Tập luyện</span><span><i class="c-gold"></i>Muốn hoàn thành</span></div>
     </section>
     <div class="span-4 stack">
       <section class="card">
@@ -659,13 +661,13 @@ function viewCalendar() {
   return `<div class="page-h"><h2>📅 Lịch & Deadline</h2><span class="sp"></span>${mnav('calMonth', ui.calMonth)}<button class="btn ghost" data-act="calToday">Hôm nay</button></div>
   <div class="grid">
     <section class="card span-8">${calGrid(ui.calMonth, true)}
-      <div class="legend"><span><i class="c-pink"></i>Deadline job</span><span><i class="c-red"></i>Trễ hạn</span><span><i class="c-green"></i>Đã xong</span><span><i class="c-blue"></i>Nhắc nhở</span><span><i class="c-purple"></i>Tập luyện</span></div></section>
+      <div class="legend"><span><i class="c-pink"></i>Deadline job</span><span><i class="c-red"></i>Trễ hạn</span><span><i class="c-green"></i>Đã xong</span><span><i class="c-blue"></i>Nhắc nhở</span><span><i class="c-purple"></i>Tập luyện</span><span><i class="c-gold"></i>Muốn hoàn thành</span></div></section>
     <section class="card span-4">
       <div class="card-h"><h2>${icon('🗓️', 'blue')} ${DOW_FULL[new Date(ui.selDay + 'T00:00:00').getDay()]}, ${fmtDate(ui.selDay)}</h2></div>
       ${ev.length ? ev.map(e => e.kind === 'job'
         ? `<div class="note"><span class="ava ${colorOf(e.j.type)}" style="width:30px;height:30px">💼</span><div class="nt">${esc(e.j.name)}<small>${STATUS[e.j.status].t} · ${money(e.j.amount)}</small></div><button class="ibtn" data-act="editJob" data-id="${e.j.id}">✏️</button></div>`
-        : e.kind === 'work' ? workItem(e.l) : noteItem(e.n)).join('') : empty('☁️', 'Ngày này trống.')}
-      <div class="flex mt"><button class="btn primary sm" data-act="addJob" data-date="${ui.selDay}">＋ Job deadline ngày này</button><button class="btn blue sm" data-act="addNote" data-date="${ui.selDay}">＋ Nhắc nhở</button></div>
+        : e.kind === 'work' ? workItem(e.l) : e.kind === 'wish' ? wishItem(e.w) : noteItem(e.n)).join('') : empty('☁️', 'Ngày này trống.')}
+      <div class="flex mt"><button class="btn primary sm" data-act="addJob" data-date="${ui.selDay}">＋ Job deadline ngày này</button><button class="btn blue sm" data-act="addNote" data-date="${ui.selDay}">＋ Nhắc nhở</button><button class="btn gold sm" data-act="addWish" data-date="${ui.selDay}">＋ Điều muốn hoàn thành</button></div>
     </section>
   </div>`;
 }
@@ -873,6 +875,58 @@ function viewWorkout() {
   </div>`;
 }
 
+/* ---------- Những điều muốn hoàn thành ---------- */
+const wishAt = w => w.date ? `${w.date}T${w.time || '23:59'}` : '';
+const sortWishes = list => [...list].sort((a, b) => (a.done - b.done) || (a.done ? (b.doneAt || '').localeCompare(a.doneAt || '') : (wishAt(a) || '9999').localeCompare(wishAt(b) || '9999')));
+function wishItem(w) {
+  const dl = daysLeft(w.date), late = !w.done && w.date && new Date(wishAt(w)) < new Date();
+  const tag = w.done ? `<span class="pill green">Xong ${fmtDate(w.doneAt)}</span>`
+    : !w.date ? '' : late ? '<span class="pill red">Đã quá hạn</span>'
+    : `<span class="pill ${dl <= 3 ? 'yellow' : 'blue'}">${dl === 0 ? 'Hôm nay' : dl === 1 ? 'Ngày mai' : `Còn ${dl} ngày`}</span>`;
+  return `<div class="note wish ${w.done ? 'done' : ''}">
+    <button class="cbx ${w.done ? 'on' : ''}" data-act="toggleWish" data-id="${w.id}" title="${w.done ? 'Bỏ tích' : 'Đánh dấu hoàn thành'}">${w.done ? '✓' : ''}</button>
+    <div class="nt">${esc(w.name)}${w.date ? `<small>📅 ${w.time ? w.time + ' · ' : ''}${fmtDate(w.date)}</small>` : ''}${w.note ? `<small class="wish-note">${esc(w.note)}</small>` : ''}</div>
+    ${tag}
+    <button class="ibtn" title="Sửa" data-act="editWish" data-id="${w.id}">✏️</button>
+    <button class="ibtn" title="Xóa" data-act="delWish" data-id="${w.id}">🗑️</button>
+  </div>`;
+}
+function viewWishes() {
+  const t = ui.wishTab, all = db.wishes, done = all.filter(w => w.done).length;
+  const list = sortWishes(all.filter(w => t === 'all' || w.done === (t === 'done')));
+  const none = { todo: done ? 'Bạn đã hoàn thành hết rồi!' : 'Viết ra điều đầu tiên bạn muốn hoàn thành nhé.', done: 'Chưa có điều nào hoàn thành.', all: 'Chưa có điều nào ở đây.' }[t];
+  return `<div class="page-h"><h2>🎯 Mục tiêu muốn hoàn thành</h2><span class="sp"></span><button class="btn primary" data-act="addWish">＋ Thêm điều muốn làm</button></div>
+  <section class="card">
+    ${all.length ? `<div class="prow"><span>Đã hoàn thành</span>${bar(done / all.length * 100, 'green')}<span class="pv">${done}/${all.length}</span></div>` : ''}
+    ${jobTabs('wishTab', [['todo', 'Chưa xong', all.length - done], ['done', 'Đã hoàn thành', done], ['all', 'Tất cả', all.length]])}
+    ${list.length ? list.map(wishItem).join('') : empty('🎯', none)}
+  </section>`;
+}
+function homeWishes() {
+  const list = sortWishes(db.wishes.filter(w => !w.done)).slice(0, 3);
+  if (!list.length) return '';
+  return `<section class="card"><div class="card-h"><h2>${icon('🎯', 'yellow')} Muốn hoàn thành</h2><span class="sp"></span><a class="link" href="#wishes">Xem hết →</a></div>${list.map(wishItem).join('')}</section>`;
+}
+function wishForm(w, date) {
+  openForm({
+    title: w ? '✏️ Sửa điều muốn hoàn thành' : '🎯 Điều mình muốn hoàn thành',
+    values: w || { date: date || '' },
+    fields: [
+      { k: 'name', label: 'Mình muốn hoàn thành *', req: true, ph: 'VD: Làm xong showreel 2027' },
+      { k: 'date', label: 'Ngày (để trống nếu chưa định)', type: 'date', half: true },
+      { k: 'time', label: 'Giờ (không bắt buộc)', type: 'time', half: true },
+      { k: 'note', label: 'Ghi chú', type: 'textarea', ph: 'VD: Cần 5 clip, mỗi tuần làm 1 clip' },
+    ],
+    onSave(v) {
+      if (!v.name) { toast('Nhập điều bạn muốn hoàn thành nhé', 'err'); return false; }
+      if (v.time && !v.date) { toast('Có giờ thì chọn thêm ngày nhé', 'err'); return false; }
+      if (w) { if (v.date !== w.date || v.time !== w.time) w.notified = false; Object.assign(w, v); }
+      else db.wishes.push({ id: uid(), ...v, done: false, doneAt: '', notified: false });
+      if (v.time && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+    },
+  });
+}
+
 function viewNotes() {
   const t = ui.noteTab;
   let list = db.notes;
@@ -955,6 +1009,7 @@ const VIEWS = {
   goc:      { t: 'Góc học',         i: '🎀', r: viewGoc },
   workout:  { t: 'Tập luyện',       i: '🏃', r: viewWorkout },
   savings:  { t: 'Tiết kiệm',       i: '🐷', r: viewSavings },
+  wishes:   { t: 'Mục tiêu',        i: '🎯', r: viewWishes },
   notes:    { t: 'Ghi chú',         i: '📝', r: viewNotes },
   stats:    { t: 'Thống kê',        i: '📊', r: viewStats },
   settings: { t: 'Cài đặt',         i: '⚙️', r: viewSettings },
@@ -965,7 +1020,7 @@ function render() {
   const k = route();
   const lateJobs = activeJobs().filter(j => j.deadline && daysLeft(j.deadline) <= 1).length;
   const dueNotes = db.notes.filter(n => !n.done && n.remindAt && n.remindAt.slice(0, 10) <= todayStr()).length;
-  const badges = { jobs: lateJobs, notes: dueNotes, workout: workStats().todoToday };
+  const badges = { jobs: lateJobs, notes: dueNotes, wishes: db.wishes.filter(w => !w.done && w.date && w.date <= todayStr()).length, workout: workStats().todoToday };
   $('#nav').innerHTML = Object.entries(VIEWS).map(([key, v]) =>
     `<a class="nav-i ${key === k ? 'on' : ''}" href="#${key}"><span class="ni">${v.i}</span><span>${v.t}</span>${badges[key] ? `<span class="badge">${badges[key]}</span>` : ''}</a>`).join('');
   document.body.classList.toggle('goc-on', k === 'goc');
@@ -1574,6 +1629,10 @@ const ACTIONS = {
   sellGold: d => sellGoldForm(byId(db.gold, d.id)),
   goldPrice: () => goldPriceForm(),
 
+  addWish: d => wishForm(null, d.date),
+  editWish: d => wishForm(byId(db.wishes, d.id)),
+  delWish: d => confirmDel('điều này', () => { db.wishes = db.wishes.filter(w => w.id !== d.id); }),
+  toggleWish: d => { const w = byId(db.wishes, d.id); w.done = !w.done; w.doneAt = w.done ? todayStr() : ''; if (w.done) boom(); commit(w.done ? '🎉 Hoàn thành rồi, giỏi lắm!' : ''); },
   addNote: d => noteForm(null, d.date),
   editNote: d => noteForm(byId(db.notes, d.id)),
   delNote: d => confirmDel('ghi chú này', () => { db.notes = db.notes.filter(n => n.id !== d.id); }),
@@ -1601,7 +1660,7 @@ const ACTIONS = {
   clearDemo: () => ACTIONS.clearPick(),
   clearPick: () => openForm({
     title: '🧹 Xóa dữ liệu để nhập lại', submit: 'Xóa mục đã chọn',
-    values: { jobs: true, tx: true, goals: true, gold: false, courses: false, workout: false, notes: false },
+    values: { jobs: true, tx: true, goals: true, gold: false, courses: false, workout: false, wishes: false, notes: false },
     fields: [
       { k: 'jobs', type: 'checkbox', text: `💼 Tất cả job (${db.jobs.length})` },
       { k: 'tx', type: 'checkbox', text: `💰 Thu nhập & chi tiêu (${db.tx.length} giao dịch)` },
@@ -1609,6 +1668,7 @@ const ACTIONS = {
       { k: 'gold', type: 'checkbox', text: `🪙 Vàng tích trữ (${db.gold.length})` },
       { k: 'courses', type: 'checkbox', text: `📚 Học tập & nhật ký học (${db.courses.length})` },
       { k: 'workout', type: 'checkbox', text: `🏃 Lịch tập & nhật ký tập (${db.wplan.length + db.wlogs.length})` },
+      { k: 'wishes', type: 'checkbox', text: `🎯 Điều muốn hoàn thành (${db.wishes.length})` },
       { k: 'notes', type: 'checkbox', text: `📝 Ghi chú & nhắc nhở (${db.notes.length})` },
     ],
     async onSave(v) {
@@ -1664,6 +1724,12 @@ function checkReminders() {
       toast('⏰ ' + n.text, 'remind', 10000); notify('⏰ Nhắc nhở', n.text);
     }
   });
+  db.wishes.forEach(w => {
+    if (w.date && w.time && !w.done && !w.notified && new Date(wishAt(w)) <= now) {
+      w.notified = true; changed = true;
+      toast('🎯 Tới giờ: ' + w.name, 'remind', 10000); notify('🎯 Điều bạn muốn hoàn thành', w.name);
+    }
+  });
   if (db.settings.lastDeadlineCheck !== todayStr()) {
     db.settings.lastDeadlineCheck = todayStr(); changed = true;
     const due = activeJobs().filter(j => j.deadline && daysLeft(j.deadline) <= 1);
@@ -1672,7 +1738,7 @@ function checkReminders() {
       setTimeout(() => toast('🔥 Deadline gần: ' + msg, 'remind', 10000), 800); notify('🔥 Deadline sắp tới', msg);
     }
   }
-  if (changed) { save(); if (['home', 'notes'].includes(route())) render(); }
+  if (changed) { save(); if (['home', 'notes', 'wishes'].includes(route())) render(); }
 }
 
 /* ---------- Ngày / đêm theo giờ ---------- */
