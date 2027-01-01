@@ -1,14 +1,14 @@
 /* Service worker của Kem: cho phép cài thành app và mở được khi mất mạng.
    Chiến lược "mạng trước": có mạng thì luôn lấy bản mới nhất (để cập nhật tự động),
    mất mạng thì dùng bản đã lưu. */
-const CACHE = 'kem-v6';
+const CACHE = 'kem-v7';
 // Bài học riêng do người dùng tự chọn từ máy (xem goc.js): không xóa khi cập nhật Kem
 const HOC = 'kem-hoc';
 const HOC_PATH = new URL('hoc/', self.registration.scope).pathname;
 const SHELL = ['./', 'index.html', 'goc.js', 'tieng.js', 'app.js', 'style.css', 'y2k.css', 'night.css', 'goc.css',
   'manifest.webmanifest', 'assets/logo.png', 'assets/icon-192.png', 'assets/icon-512.png',
   ...['index.html', 'words.js', 'english-words.js', 'english-lessons.js', 'chinese-words.js', 'chinese-lessons.js',
-    'chinese-pinyin.js', 'hanzi-writer.min.js', 'strokes.js'].map(f => 'tieng/' + f)];
+    'chinese-pinyin.js', 'explain.js', 'hanzi-writer.min.js', 'strokes.js'].map(f => 'tieng/' + f)];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
