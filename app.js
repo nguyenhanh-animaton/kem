@@ -337,7 +337,7 @@ function eventsByDate() {
   db.jobs.forEach(j => j.deadline && add(j.deadline, { kind: 'job', j }));
   db.notes.forEach(n => n.remindAt && add(n.remindAt.slice(0, 10), { kind: 'note', n }));
   db.wlogs.forEach(l => l.date && add(l.date, { kind: 'work', l }));
-  db.wishes.forEach(w => w.date && add(w.date, { kind: 'wish', w }));
+  db.wishes.forEach(w => w.date && !isDaily(w) && add(w.date, { kind: 'wish', w }));
   return map;
 }
 
@@ -886,25 +886,30 @@ const WISH_CATS = [
 ];
 const wishCat = w => WISH_CATS.some(c => c.k === w.cat) ? w.cat : 'life';
 const isDaily = w => w.cat === 'daily';
-const wishAt = w => isDaily(w) ? `${todayStr()}T${w.time || '23:59'}` : w.date ? `${w.date}T${w.time || '23:59'}` : '';
+const wishAt = w => isDaily(w) ? `${w.date > todayStr() ? w.date : todayStr()}T${w.time || '23:59'}` : w.date ? `${w.date}T${w.time || '23:59'}` : '';
 /* Số ngày làm liên tiếp của việc hằng ngày (hôm nay chưa làm thì tính tới hôm qua) */
 function wishStreak(w) {
   const log = new Set(w.log || []); let n = 0, i = log.has(todayStr()) ? 0 : -1;
   while (log.has(addDays(i))) { n++; i--; }
   return n;
 }
+/* Dòng ngày giờ và ngày giờ hoàn thành của một mục tiêu */
+const dtText = (d, t) => d ? `${t ? t + ', ' : ''}${fmtDate(d)}` : '';
+const wishWhen = w => isDaily(w) ? `Mỗi ngày${w.time ? ' lúc ' + w.time : ''}${w.date ? `, từ ${fmtDate(w.date)}` : ''}` : dtText(w.date, w.time);
+const wishMissing = w => !w.date || !w.time;
+const wishDoneText = w => w.done ? dtText(w.doneAt, w.doneTime) : w.lastDone ? `Lần trước ${dtText(w.lastDone.d, w.lastDone.t)}` : 'Chưa';
 /* Sang ngày mới: bỏ tích các việc hằng ngày đã làm hôm trước */
 function resetDaily() {
   const old = db.wishes.filter(w => isDaily(w) && w.done && w.doneAt !== todayStr());
-  old.forEach(w => { w.done = false; w.doneAt = ''; });
+  old.forEach(w => { w.lastDone = { d: w.doneAt, t: w.doneTime || '' }; w.done = false; w.doneAt = ''; w.doneTime = ''; });
   return old.length > 0;
 }
-const sortWishes = list => [...list].sort((a, b) => (a.done - b.done) || (a.done ? (b.doneAt || '').localeCompare(a.doneAt || '') : (wishAt(a) || '9999').localeCompare(wishAt(b) || '9999')));
+const sortWishes = list => [...list].sort((a, b) => (a.done - b.done) || (a.done ? (b.doneAt || '').localeCompare(a.doneAt || '') || (b.doneTime || '').localeCompare(a.doneTime || '') : (wishAt(a) || '9999').localeCompare(wishAt(b) || '9999')));
 const PAPERS = [['yellow', 'Vàng'], ['pink', 'Hồng'], ['mint', 'Xanh bạc hà'], ['blue', 'Xanh trời'], ['purple', 'Tím']];
 function wishTag(w) {
   if (isDaily(w)) { const n = wishStreak(w); return n ? `<span class="pill ${w.done ? 'green' : 'yellow'}">🔥 ${n} ngày liền</span>` : ''; }
   const dl = daysLeft(w.date), late = !w.done && w.date && new Date(wishAt(w)) < new Date();
-  return w.done ? `<span class="pill green">Xong ${fmtDate(w.doneAt)}</span>`
+  return w.done ? '<span class="pill green">Đã xong</span>'
     : !w.date ? '' : late ? '<span class="pill red">Đã quá hạn</span>'
     : `<span class="pill ${dl <= 3 ? 'yellow' : 'blue'}">${dl === 0 ? 'Hôm nay' : dl === 1 ? 'Ngày mai' : `Còn ${dl} ngày`}</span>`;
 }
@@ -917,7 +922,8 @@ function wishPaper(w) {
     <span class="stk" aria-hidden="true">${STICKERS[h % STICKERS.length]}</span><span class="stk mini" aria-hidden="true">${MINI[h % MINI.length]}</span>
     <h3>${esc(w.name)}</h3>
     ${w.note ? `<p>${esc(w.note)}</p>` : ''}
-    <div class="paper-when"><span>${isDaily(w) ? `Mỗi ngày${w.time ? ', ' + w.time : ''}` : w.date ? `${w.time ? w.time + ', ' : ''}${fmtDate(w.date)}` : 'Chưa định ngày'}</span>${wishTag(w)}</div>
+    <div class="paper-when">${w.done && !isDaily(w) ? '' : wishTag(w)}
+      <dl><dt>Ngày giờ</dt><dd>${wishWhen(w)}${wishMissing(w) ? ` <button class="paper-fix" data-act="editWish" data-id="${w.id}">${w.date ? 'Thêm giờ' : 'Thêm ngày giờ'}</button>` : ''}</dd><dt>Hoàn thành</dt><dd>${wishDoneText(w)}</dd></dl></div>
     <div class="paper-foot"><button class="paper-tick" data-act="toggleWish" data-id="${w.id}" aria-pressed="${w.done}"><span class="cbx ${w.done ? 'on' : ''}">${w.done ? '✓' : ''}</span>${w.done ? (isDaily(w) ? 'Xong hôm nay' : 'Đã xong') : 'Hoàn thành'}</button>
       <button class="ibtn" title="Sửa" data-act="editWish" data-id="${w.id}">✏️</button><button class="ibtn" title="Xóa" data-act="delWish" data-id="${w.id}">🗑️</button></div>
   </article>`;
@@ -925,7 +931,7 @@ function wishPaper(w) {
 function wishItem(w) {
   return `<div class="note wish ${w.done ? 'done' : ''}">
     <button class="cbx ${w.done ? 'on' : ''}" data-act="toggleWish" data-id="${w.id}" title="${w.done ? 'Bỏ tích' : 'Đánh dấu hoàn thành'}">${w.done ? '✓' : ''}</button>
-    <div class="nt">${esc(w.name)}${isDaily(w) ? `<small>🧹 Mỗi ngày${w.time ? ', ' + w.time : ''}</small>` : w.date ? `<small>📅 ${w.time ? w.time + ' · ' : ''}${fmtDate(w.date)}</small>` : ''}${w.note ? `<small class="wish-note">${esc(w.note)}</small>` : ''}</div>
+    <div class="nt">${esc(w.name)}${wishWhen(w) ? `<small>${isDaily(w) ? '🧹' : '📅'} ${wishWhen(w)}</small>` : ''}${w.done ? `<small>✅ Hoàn thành ${wishDoneText(w)}</small>` : ''}${w.note ? `<small class="wish-note">${esc(w.note)}</small>` : ''}</div>
     ${wishTag(w)}
     <button class="ibtn" title="Sửa" data-act="editWish" data-id="${w.id}">✏️</button>
     <button class="ibtn" title="Xóa" data-act="delWish" data-id="${w.id}">🗑️</button>
@@ -955,26 +961,26 @@ function homeWishes() {
 function wishForm(w, date, cat) {
   openForm({
     title: w ? '✏️ Sửa điều muốn hoàn thành' : '🎯 Điều mình muốn hoàn thành',
-    values: w ? { ...w, cat: wishCat(w) } : { date: date || '', cat: cat || 'life' },
+    values: w ? { ...w, cat: wishCat(w) } : { date: date || todayStr(), cat: cat || 'life' },
     fields: [
       { k: 'name', label: 'Mình muốn hoàn thành *', req: true, ph: 'VD: Làm xong showreel 2027' },
       { k: 'cat', label: 'Nhóm', type: 'select', options: WISH_CATS.map(c => [c.k, `${c.i} ${c.t}`]) },
-      { k: 'date', label: 'Ngày (để trống nếu chưa định)', type: 'date', half: true },
-      { k: 'time', label: 'Giờ (không bắt buộc)', type: 'time', half: true },
+      { k: 'date', label: 'Ngày *', type: 'date', req: true, half: true },
+      { k: 'time', label: 'Giờ *', type: 'time', req: true, half: true },
+      ...(w && w.done ? [{ k: 'doneAt', label: 'Ngày hoàn thành *', type: 'date', req: true, half: true }, { k: 'doneTime', label: 'Giờ hoàn thành *', type: 'time', req: true, half: true }] : []),
       { k: 'note', label: 'Ghi chú', type: 'textarea', ph: 'VD: Cần 5 clip, mỗi tuần làm 1 clip' },
       { k: 'color', label: 'Màu giấy', type: 'select', options: [['', 'Kem tự chọn'], ...PAPERS] },
     ],
     onSave(v) {
       if (!v.name) { toast('Nhập điều bạn muốn hoàn thành nhé', 'err'); return false; }
-      if (isDaily(v)) v.date = ''; // việc hằng ngày chỉ cần giờ nhắc
-      else if (v.time && !v.date) { toast('Có giờ thì chọn thêm ngày nhé', 'err'); return false; }
+      if (!v.date || !v.time) { toast('Chọn đủ ngày và giờ nhé', 'err'); return false; }
       if (w) { if (v.date !== w.date || v.time !== w.time || v.cat !== w.cat) { w.notified = false; w.notifiedOn = ''; } Object.assign(w, v); }
       else db.wishes.push({ id: uid(), look: Math.max(-1, ...db.wishes.map((x, i) => x.look ?? i)) + 1, ...v, done: false, doneAt: '', notified: false });
       if (v.time && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission();
     },
   });
-  const sel = $('#mform').elements.cat, dateBox = $('#mform').elements.date.closest('.field');
-  const sync = () => { dateBox.style.display = sel.value === 'daily' ? 'none' : ''; };
+  const sel = $('#mform').elements.cat, dateLabel = $('#mform').elements.date.closest('.field').querySelector('label');
+  const sync = () => { dateLabel.textContent = sel.value === 'daily' ? 'Bắt đầu từ ngày *' : 'Ngày *'; };
   sel.addEventListener('change', sync); sync();
 }
 
@@ -1071,7 +1077,7 @@ function render() {
   const k = route();
   const lateJobs = activeJobs().filter(j => j.deadline && daysLeft(j.deadline) <= 1).length;
   const dueNotes = db.notes.filter(n => !n.done && n.remindAt && n.remindAt.slice(0, 10) <= todayStr()).length;
-  const badges = { jobs: lateJobs, notes: dueNotes, wishes: db.wishes.filter(w => !w.done && w.date && w.date <= todayStr()).length, workout: workStats().todoToday };
+  const badges = { jobs: lateJobs, notes: dueNotes, wishes: db.wishes.filter(w => !w.done && !isDaily(w) && w.date && w.date <= todayStr()).length, workout: workStats().todoToday };
   $('#nav').innerHTML = Object.entries(VIEWS).map(([key, v]) =>
     `<a class="nav-i ${key === k ? 'on' : ''}" href="#${key}"><span class="ni">${v.i}</span><span>${v.t}</span>${badges[key] ? `<span class="badge">${badges[key]}</span>` : ''}</a>`).join('');
   document.body.classList.toggle('goc-on', k === 'goc');
@@ -1683,7 +1689,7 @@ const ACTIONS = {
   addWish: d => wishForm(null, d.date, d.cat),
   editWish: d => wishForm(byId(db.wishes, d.id)),
   delWish: d => confirmDel('điều này', () => { db.wishes = db.wishes.filter(w => w.id !== d.id); }),
-  toggleWish: d => { const w = byId(db.wishes, d.id); w.done = !w.done; w.doneAt = w.done ? todayStr() : ''; if (isDaily(w)) w.log = [...(w.log || []).filter(x => x !== todayStr()), ...(w.done ? [todayStr()] : [])].slice(-400); if (w.done) boom(); commit(w.done ? '🎉 Hoàn thành rồi, giỏi lắm!' : ''); },
+  toggleWish: d => { const w = byId(db.wishes, d.id); w.done = !w.done; w.doneAt = w.done ? todayStr() : ''; w.doneTime = w.done ? `${pad(new Date().getHours())}:${pad(new Date().getMinutes())}` : ''; if (isDaily(w)) w.log = [...(w.log || []).filter(x => x !== todayStr()), ...(w.done ? [todayStr()] : [])].slice(-400); if (w.done) boom(); commit(w.done ? '🎉 Hoàn thành rồi, giỏi lắm!' : ''); },
   addNote: d => noteForm(null, d.date),
   editNote: d => noteForm(byId(db.notes, d.id)),
   delNote: d => confirmDel('ghi chú này', () => { db.notes = db.notes.filter(n => n.id !== d.id); }),
