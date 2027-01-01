@@ -482,3 +482,11 @@ small{color:var(--muted)}
 .paper-when dd{margin:0;font-weight:800}
 .paper-fix{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
 :root[data-theme=night] .paper .pill:not(.red){color:#2b1d4e}
+/* Mục tiêu hôm nay, việc đã xong nằm trong Lịch */
+.wish-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:14px}
+.wish-bar .tabs{margin:0}
+.wish-bar .sp,.board-h .sp{flex:1}
+.board.none{padding-bottom:0}
+.board.none .board-h{border-bottom:0}
+.fin-h{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;margin:14px 0 8px}
+.chip.okd{background:var(--green-s);color:var(--green-d)}
